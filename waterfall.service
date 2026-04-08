@@ -1,0 +1,16 @@
+[Unit]
+Description=Waterfall Photo Gallery
+After=network.target
+
+[Service]
+Type=simple
+User=user
+WorkingDirectory=/home/user/RAID/Development/Projects/portfolio/00-QUEUE/Batch03/water-fall
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=IMAGES_DIR=/home/user/RAID/Media/Portfolio-Image
+
+[Install]
+WantedBy=multi-user.target
