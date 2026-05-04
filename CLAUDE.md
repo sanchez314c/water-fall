@@ -24,9 +24,9 @@ Waterfall is an edgeless masonry photo gallery that serves images from a local d
 
 ## Configuration
 
-**Critical**: Before running, update `IMAGES_DIR` in both `server.js` and `generate-thumbs.js` to point at your image folder.
+**Critical**: Set `IMAGES_DIR` environment variable to point at your image folder, or place images in `./images/`.
 
-Current default: `/home/user/RAID/Portfolio-Image`
+Current default: `./images`
 
 ## Build/Run Commands
 

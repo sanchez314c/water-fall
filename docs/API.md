@@ -65,12 +65,11 @@ Serves the single-page application (`index.html`).
 
 ## Error Handling
 
-The server has minimal error handling:
+- **403**: Invalid filename (path traversal attempt, invalid extension, null bytes)
+- **404**: File not found (image doesn't exist)
+- **500**: Server error (filesystem failure, unhandled exception)
 
-- **404**: File not found (invalid image URL)
-- **500**: Server error (filesystem read failure, etc.)
-
-No explicit error responses are returned. Errors are logged to console.
+All endpoints validate filenames via `sanitizeFilename()` before serving. Security headers (X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, Referrer-Policy) are set on every response. Request body limit is 1MB.
 
 ## URL Encoding
 

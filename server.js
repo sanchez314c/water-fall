@@ -4,18 +4,15 @@ const fs = require("fs");
 
 const app = express();
 const PORT = process.env.PORT || 7749;
-const IMAGES_DIR = process.env.IMAGES_DIR || "/home/user/RAID/Media/Portfolio-Image";
+const IMAGES_DIR = process.env.IMAGES_DIR || "./images";
 const THUMBS_DIR = path.join(__dirname, "thumbnails");
 const VALID_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
 
-// Security middleware
-app.use(express.json({ limit: '1mb' }));
 app.use((req, res, next) => {
-  // Security headers
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'");
   next();
 });
 
@@ -67,7 +64,7 @@ app.get("/api/images", (req, res) => {
     const safeImages = images
       .map((name) => {
         const sanitizedName = sanitizeFilename(name);
-        if (!sanitizedName) return null;
+        if (!sanitizedName) {return null;}
 
         // Thumbnails are .webp regardless of original format
         const thumbName = path.parse(sanitizedName).name + ".webp";
@@ -127,13 +124,17 @@ app.get("/", (req, res) => {
 });
 
 // Error handler
-app.use((err, req, res, next) => {
+app.use((err, _req, res, _next) => {
   console.error('Server error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
 
-// Only listen if run directly
 if (require.main === module) {
+  if (!fs.existsSync(IMAGES_DIR)) {
+    console.error(`IMAGES_DIR does not exist: ${IMAGES_DIR}`);
+    console.error('Set IMAGES_DIR env var to a valid image directory');
+    process.exit(1);
+  }
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Portfolio Photos running on http://0.0.0.0:${PORT}`);
   });

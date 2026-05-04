@@ -17,9 +17,16 @@
 
 ## Configuration
 
-**Important**: Before running, update `IMAGES_DIR` in both `server.js` and `generate-thumbs.js` to point at your image folder.
+Set your image folder via environment variable:
 
-Default location: `/home/user/RAID/Portfolio-Image`
+```bash
+export IMAGES_DIR=/path/to/your/photos
+export PORT=7749  # optional, 7749 is default
+```
+
+Or edit the default path in `server.js` and `generate-thumbs.js` directly.
+
+Default location: `./images` (relative to project root)
 
 ## Generate Thumbnails
 

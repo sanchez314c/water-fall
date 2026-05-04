@@ -17,7 +17,11 @@ Edgeless masonry photo gallery with auto-scroll. Point it at a folder of images 
 npm install
 ```
 
-Edit `IMAGES_DIR` in `server.js` and `generate-thumbs.js` to point at your image folder.
+Set your image folder (or edit the default in server.js):
+
+```bash
+export IMAGES_DIR=/path/to/your/photos
+```
 
 Generate thumbnails (one-time, skips existing):
 
@@ -29,9 +33,15 @@ Run:
 
 ```bash
 npm start
+# or use the run-source script (installs deps + starts):
+./run-source-linux.sh
 ```
 
-Server starts on port 7749. Hit `http://localhost:7749`.
+Server starts on port 7749 by default. Hit `http://localhost:7749`.
+
+Configure via environment variables:
+- `IMAGES_DIR` — path to source images (default: `./images`)
+- `PORT` — server port (default: `7749`)
 
 ## Controls
 

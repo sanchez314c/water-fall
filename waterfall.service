@@ -4,13 +4,14 @@ After=network.target
 
 [Service]
 Type=simple
-User=user
-WorkingDirectory=/home/user/RAID/Development/Projects/portfolio/00-QUEUE/Batch03/water-fall
+User=%i
+WorkingDirectory=/opt/waterfall
 ExecStart=/usr/bin/node server.js
 Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=production
-Environment=IMAGES_DIR=/home/user/RAID/Media/Portfolio-Image
+Environment=PORT=7749
+Environment=IMAGES_DIR=/path/to/your/images
 
 [Install]
 WantedBy=multi-user.target

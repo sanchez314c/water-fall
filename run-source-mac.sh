@@ -10,10 +10,9 @@ if [ ! -d "node_modules" ]; then
     npm install
 fi
 
-# Update IMAGES_DIR in server.js and generate-thumbs.js if not configured
-if grep -q "/home/user/RAID/Portfolio-Image" server.js 2>/dev/null; then
-    echo "Note: IMAGES_DIR is configured for user's path"
-    echo "Edit server.js and generate-thumbs.js to use your image folder"
+if [ -z "$IMAGES_DIR" ]; then
+    echo "Note: IMAGES_DIR not set, using default from server.js"
+    echo "Set IMAGES_DIR=/path/to/photos to use your own image folder"
 fi
 
 # Generate thumbnails if needed

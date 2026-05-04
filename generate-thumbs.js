@@ -2,7 +2,7 @@ const sharp = require("sharp");
 const fs = require("fs");
 const path = require("path");
 
-const IMAGES_DIR = process.env.IMAGES_DIR || "/home/user/RAID/Media/Portfolio-Image";
+const IMAGES_DIR = process.env.IMAGES_DIR || "./images";
 const THUMBS_DIR = path.join(__dirname, "thumbnails");
 const THUMB_WIDTH = 800;
 const VALID_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);

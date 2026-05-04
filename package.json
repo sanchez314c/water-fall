@@ -19,11 +19,5 @@
   "dependencies": {
     "express": "^5.2.1",
     "sharp": "^0.34.5"
-  },
-  "devDependencies": {
-    "eslint-config-standard": "^17.1.0",
-    "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-n": "^16.6.2",
-    "eslint-plugin-promise": "^6.6.0"
   }
 }
