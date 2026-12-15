@@ -125,6 +125,14 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
+// Unknown paths: a miss must never be cached. The zone applies a default TTL to
+// header-less responses, so without this a thumb that 404s once (listed before
+// generate-thumbs.js runs) is frozen as a broken tile at the edge for hours.
+app.use((req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.status(404).json({ error: "Not found" });
+});
+
 // Error handler
 app.use((err, _req, res, _next) => {
   console.error('Server error:', err);
