@@ -4,6 +4,8 @@ const fs = require("fs");
 
 const app = express();
 const PORT = process.env.PORT || 7749;
+// Loopback by default: the public path is the reverse proxy (tunnel), not this socket.
+const HOST = process.env.HOST || "127.0.0.1";
 const IMAGES_DIR = process.env.IMAGES_DIR || "./images";
 const THUMBS_DIR = path.join(__dirname, "thumbnails");
 const VALID_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
@@ -135,8 +137,8 @@ if (require.main === module) {
     console.error('Set IMAGES_DIR env var to a valid image directory');
     process.exit(1);
   }
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Portfolio Photos running on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`Portfolio Photos running on http://${HOST}:${PORT}`);
   });
 }
 
