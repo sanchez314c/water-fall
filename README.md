@@ -1,3 +1,6 @@
+> **IN PROGRESS. USE AT YOUR OWN RISK.**
+> This project is unfinished and changes without notice.
+
 # Waterfall
 
 Edgeless masonry photo gallery with auto-scroll. Point it at a folder of images and it serves a dark, full-bleed waterfall layout. Built for sharing portfolio work via a single link.

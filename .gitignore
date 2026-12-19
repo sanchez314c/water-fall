@@ -7,3 +7,8 @@ thumbnails/
 # Large files
 *.tar.gz
 archive/
+.env
+.env.*
+!.env.example
+.venv/
+venv/
