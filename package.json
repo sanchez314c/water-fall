@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "thumbs": "node generate-thumbs.js"
+    "thumbs": "node generate-thumbs.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [
     "gallery",

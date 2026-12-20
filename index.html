@@ -97,7 +97,23 @@
         object-fit: contain;
         border-radius: 4px;
         box-shadow: 0 0 80px rgba(0, 229, 255, 0.06), 0 0 2px rgba(255, 255, 255, 0.1);
+        transition: transform 0.25s ease;
       }
+
+      #lb-controls {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 18px 20px;
+        z-index: 10;
+        cursor: default;
+      }
+
+      #lb-spacer { flex: 1; }
 
       #controls {
         position: fixed;
@@ -111,7 +127,8 @@
       }
       body:hover #controls { opacity: 1; }
 
-      #controls button {
+      #controls button,
+      #lb-controls button {
         background: var(--glass);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
@@ -126,7 +143,8 @@
         text-transform: uppercase;
         transition: all 0.2s ease;
       }
-      #controls button:hover {
+      #controls button:hover,
+      #lb-controls button:hover {
         background: var(--glass-hover);
         color: var(--text-bright);
         border-color: rgba(255, 255, 255, 0.15);
@@ -158,7 +176,8 @@
           bottom: env(safe-area-inset-bottom, 16px);
           right: 16px;
         }
-        #controls button {
+        #controls button,
+        #lb-controls button {
           padding: 14px 20px;
           font-size: 13px;
           min-height: 48px;
@@ -201,6 +220,75 @@
         50% { opacity: 0; }
       }
 
+      #toast {
+        position: fixed;
+        top: 28px;
+        left: 50%;
+        transform: translate(-50%, -14px);
+        z-index: 900;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        min-width: 264px;
+        padding: 14px 22px;
+        background: var(--glass);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(0, 229, 255, 0.22);
+        border-radius: 8px;
+        box-shadow:
+          0 0 46px rgba(0, 229, 255, 0.14),
+          0 0 2px rgba(0, 229, 255, 0.3),
+          0 18px 44px rgba(0, 0, 0, 0.55);
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: var(--text-bright);
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      #toast-bar {
+        position: relative;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      #toast-fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 40%;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
+        animation: sweep 1.4s ease-in-out infinite;
+      }
+
+      @keyframes sweep {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(310%); }
+      }
+
+      @media (max-width: 500px) {
+        #toast {
+          min-width: 0;
+          left: 12px;
+          right: 12px;
+          transform: translateY(-14px);
+        }
+        #toast.show { transform: translateY(0); }
+      }
+
       @media (max-width: 1400px) { #grid { column-count: 3; } }
       @media (max-width: 900px) { #grid { column-count: 2; } }
       @media (max-width: 500px) {
@@ -212,9 +300,21 @@
   </head>
   <body>
     <div id="loader">loading</div>
+
+    <div id="toast" role="status" aria-live="polite">
+      <span id="toast-msg">Please wait, loading images...</span>
+      <span id="toast-bar"><span id="toast-fill"></span></span>
+    </div>
+
     <div id="grid"></div>
 
     <div id="lightbox">
+      <div id="lb-controls">
+        <button id="lb-back" title="Back to gallery (Esc)">&#8592; back</button>
+        <span id="lb-spacer"></span>
+        <button id="lb-rotate-ccw" title="Rotate left (Left arrow)">&#8630; 90&deg;</button>
+        <button id="lb-rotate-cw" title="Rotate right (Right arrow)">90&deg; &#8631;</button>
+      </div>
       <img id="lb-img" src="" alt="" />
     </div>
 
@@ -233,16 +333,48 @@
       const btnScroll = document.getElementById("btn-scroll");
       const btnSpeed = document.getElementById("btn-speed");
       const status = document.getElementById("status");
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toast-msg");
 
       let autoScroll = true;
-      let scrollSpeed = 1;
-      const speeds = [0.5, 1, 2, 3];
-      let speedIdx = 1;
+      const speeds = [0.5, 1, 2, 3, 4];
+      let speedIdx = 4;
+      let scrollSpeed = speeds[speedIdx];
       let scrollRAF = null;
       let userInteracted = false;
       let interactTimeout = null;
 
+      // Thumbs decode for several seconds after the list arrives. Hold the toast
+      // (and auto-scroll) until the first screenful is actually on screen.
+      const WARMUP_MAX = 16;
+      const WARMUP_TIMEOUT = 8000;
+      let warmupTotal = 0;
+      let warmupDone = 0;
+      let warmupSettled = false;
+
+      function showToast() {
+        toast.classList.add("show");
+      }
+
+      function hideToast() {
+        toast.classList.remove("show");
+      }
+
+      function warmupProgress() {
+        warmupDone++;
+        if (warmupDone >= warmupTotal) { settleWarmup(); }
+      }
+
+      function settleWarmup() {
+        if (warmupSettled) { return; }
+        warmupSettled = true;
+        hideToast();
+        if (autoScroll) { startAutoScroll(); }
+      }
+
       async function init() {
+        showToast();
+        btnSpeed.textContent = scrollSpeed + "x";
         try {
           var res = await fetch("/api/images");
           if (!res.ok) { throw new Error(res.status); }
@@ -250,13 +382,15 @@
         } catch (e) {
           loader.textContent = "connection failed";
           loader.style.color = "#ff4444";
+          warmupSettled = true;
+          hideToast();
           return;
         }
         loader.style.display = "none";
         status.textContent = images.length + " images";
 
         const fragment = document.createDocumentFragment();
-        images.forEach((img) => {
+        images.forEach((img, i) => {
           const div = document.createElement("div");
           div.className = "photo";
 
@@ -290,9 +424,33 @@
 
         document.querySelectorAll(".photo").forEach((p) => observer.observe(p));
 
-        setTimeout(() => {
-          if (autoScroll) { startAutoScroll(); }
-        }, 2000);
+        // CSS columns fill top-to-bottom, so DOM order is not screen order: the
+        // first dozen children all sit in column one, mostly below the fold. Pick
+        // the warmup set by geometry after layout, and force those to fetch now so
+        // their load events can actually fire.
+        const fold = window.innerHeight + 200;
+        const warmup = Array.from(document.querySelectorAll(".photo img"))
+          .filter((im) => im.getBoundingClientRect().top < fold)
+          .slice(0, WARMUP_MAX);
+
+        warmup.forEach((im) => {
+          warmupTotal++;
+          im.loading = "eager";
+          if (im.complete) {
+            warmupProgress();
+            return;
+          }
+          im.addEventListener("load", warmupProgress, { once: true });
+          im.addEventListener("error", warmupProgress, { once: true });
+          // Flipping loading to eager does not restart a deferred lazy fetch, so
+          // re-arm src to kick it off immediately.
+          const src = im.getAttribute("src");
+          im.removeAttribute("src");
+          im.setAttribute("src", src);
+        });
+
+        if (warmupTotal === 0) { settleWarmup(); }
+        setTimeout(settleWarmup, WARMUP_TIMEOUT);
       }
 
       function startAutoScroll() {
@@ -328,9 +486,18 @@
 
       window.addEventListener("wheel", onUserInteract, { passive: true });
       window.addEventListener("touchstart", onUserInteract, { passive: true });
+      window.addEventListener("pointerdown", onUserInteract, { passive: true });
       window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && lightbox.classList.contains("active")) {
+        const lbOpen = lightbox.classList.contains("active");
+        if (lbOpen && (e.key === "Escape" || e.key === "Backspace")) {
+          e.preventDefault();
           closeLightbox();
+        } else if (lbOpen && e.key === "ArrowLeft") {
+          e.preventDefault();
+          rotateBy(-90);
+        } else if (lbOpen && e.key === "ArrowRight") {
+          e.preventDefault();
+          rotateBy(90);
         } else {
           onUserInteract();
         }
@@ -359,8 +526,31 @@
         btnSpeed.textContent = speeds[speedIdx] + "x";
       });
 
+      // Some originals carry wrong EXIF orientation, so let the viewer correct it.
+      // Keyed by src: a correction survives closing and reopening the same photo.
+      const rotations = {};
+      let currentSrc = "";
+
+      function applyRotation() {
+        const deg = rotations[currentSrc] || 0;
+        lbImg.style.transform = "rotate(" + deg + "deg)";
+        // rotate() leaves the layout box alone, so a quarter turn has to trade
+        // viewport width for height or the image spills off screen.
+        const quarter = deg === 90 || deg === 270;
+        lbImg.style.maxWidth = quarter ? "95vh" : "95vw";
+        lbImg.style.maxHeight = quarter ? "95vw" : "95vh";
+      }
+
+      function rotateBy(delta) {
+        const next = ((rotations[currentSrc] || 0) + delta + 360) % 360;
+        rotations[currentSrc] = next;
+        applyRotation();
+      }
+
       function openLightbox(src) {
+        currentSrc = src;
         lbImg.src = src;
+        applyRotation();
         lightbox.classList.add("active");
         if (autoScroll) { stopAutoScroll(); }
       }
@@ -368,8 +558,21 @@
       function closeLightbox() {
         lightbox.classList.remove("active");
         lbImg.src = "";
+        currentSrc = "";
         if (autoScroll) { startAutoScroll(); }
       }
+
+      const lbControls = document.getElementById("lb-controls");
+      const btnBack = document.getElementById("lb-back");
+      const btnRotCcw = document.getElementById("lb-rotate-ccw");
+      const btnRotCw = document.getElementById("lb-rotate-cw");
+
+      // The backdrop closes on any click, so controls must not bubble into it.
+      lbControls.addEventListener("click", (e) => e.stopPropagation());
+
+      btnBack.addEventListener("click", () => closeLightbox());
+      btnRotCcw.addEventListener("click", () => rotateBy(-90));
+      btnRotCw.addEventListener("click", () => rotateBy(90));
 
       lightbox.addEventListener("click", closeLightbox);
 
